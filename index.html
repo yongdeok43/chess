@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#16120f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="체스">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/favicon-32.png">
+  <title>3D 체스</title>
+  <link rel="stylesheet" href="style3d.css">
+</head>
+<body>
+  <div id="stage"></div>
+  <div class="loading" id="loading">3D 체스판을 준비하는 중…</div>
+
+  <aside class="panel">
+    <h1>3D 체스 <a class="switch" href="2d.html">2D 보기</a></h1>
+    <div class="mode" id="mode"></div>
+    <div class="status" id="status"></div>
+    <div class="caps" id="caps"></div>
+    <div class="buttons">
+      <button id="btn-new">새 게임</button>
+      <button id="btn-undo">무르기</button>
+      <button id="btn-view">시점 바꾸기</button>
+      <button id="btn-draw">무승부 합의</button>
+      <button id="btn-resign">기권</button>
+    </div>
+    <label class="toggle" id="auto-cam-label"><input type="checkbox" id="auto-cam" checked> 차례마다 카메라 회전</label>
+    <p class="hint">기물을 클릭한 뒤 갈 칸을 클릭하세요. 빈 곳을 드래그하면 판을 돌려 보고, 휠로 확대할 수 있습니다.</p>
+    <h2>기보</h2>
+    <ol class="moves" id="moves"></ol>
+  </aside>
+
+  <div class="modal hidden" id="promo">
+    <div class="modal-box">
+      <p>승진할 기물을 고르세요</p>
+      <div class="promo-choices" id="promo-choices"></div>
+    </div>
+  </div>
+
+  <script src="lib/three.min.js"></script>
+  <script src="lib/OrbitControls.js"></script>
+  <script src="lib/RoomEnvironment.js"></script>
+  <div class="modal hidden" id="setup">
+    <div class="modal-box setup-box">
+      <h2>새 게임</h2>
+      <div class="field"><span>상대</span>
+        <div class="seg" data-name="mode"><button data-v="ai">컴퓨터</button><button data-v="pvp">친구 (2인)</button></div>
+      </div>
+      <div class="field ai-only"><span>급수</span>
+        <div class="seg" data-name="level"><button data-v="1">초급</button><button data-v="2">중급</button><button data-v="3">고급</button><button data-v="4">마스터</button></div>
+      </div>
+      <div class="field ai-only"><span>내 색</span>
+        <div class="seg" data-name="color"><button data-v="w">백 (먼저)</button><button data-v="b">흑</button><button data-v="r">무작위</button></div>
+      </div>
+      <p class="level-desc"></p>
+      <div class="setup-actions"><button id="setup-cancel">취소</button><button id="setup-start" class="primary">시작</button></div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="ai.js"></script>
+  <script src="ai-client.js"></script>
+  <script src="setup.js"></script>
+  <script src="app3d.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+  </script>
+</body>
+</html>
