@@ -22,6 +22,7 @@
     <h1>3D 체스 <a class="switch" href="2d.html">2D 보기</a></h1>
     <div class="mode" id="mode"></div>
     <div class="status" id="status"></div>
+    <div class="tutor hidden" id="tutor"></div>
     <div class="caps" id="caps"></div>
     <div class="buttons">
       <button id="btn-new">새 게임</button>
@@ -29,7 +30,11 @@
       <button id="btn-view">시점 바꾸기</button>
       <button id="btn-draw">무승부 합의</button>
       <button id="btn-resign">기권</button>
+      <button id="btn-hint">💡 힌트</button>
+      <button id="btn-rules">규칙 보기</button>
     </div>
+    <label class="toggle"><input type="checkbox" id="hidden-on"> 룰 히든 (갈 수 있는 칸 숨기기)</label>
+    <label class="toggle"><input type="checkbox" id="tutor-on"> 규칙 도우미 (기물 설명·힌트)</label>
     <label class="toggle" id="auto-cam-label"><input type="checkbox" id="auto-cam" checked> 차례마다 카메라 회전</label>
     <p class="hint">기물을 클릭한 뒤 갈 칸을 클릭하세요. 빈 곳을 드래그하면 판을 돌려 보고, 휠로 확대할 수 있습니다.</p>
     <h2>기보</h2>
@@ -58,6 +63,12 @@
       <div class="field ai-only"><span>내 색</span>
         <div class="seg" data-name="color"><button data-v="w">백 (먼저)</button><button data-v="b">흑</button><button data-v="r">무작위</button></div>
       </div>
+      <div class="field"><span>룰 히든 모드</span>
+        <div class="seg" data-name="hidden"><button data-v="off">끄기 (갈 수 있는 칸 표시)</button><button data-v="on">켜기 (표시 숨김)</button></div>
+      </div>
+      <div class="field"><span>규칙 도우미</span>
+        <div class="seg" data-name="tutor"><button data-v="on">켜기 (기물 설명·힌트)</button><button data-v="off">끄기</button></div>
+      </div>
       <p class="level-desc"></p>
       <div class="setup-actions"><button id="setup-cancel">취소</button><button id="setup-start" class="primary">시작</button></div>
     </div>
@@ -67,6 +78,7 @@
   <script src="ai.js"></script>
   <script src="ai-client.js"></script>
   <script src="setup.js"></script>
+  <script src="tutor.js"></script>
   <script src="app3d.js"></script>
   <script>
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');

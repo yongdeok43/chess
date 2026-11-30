@@ -267,5 +267,5 @@ function insufficientMaterial(board) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { initialState, fromFEN, allLegalMoves, legalMovesFrom, applyMove, inCheck, toSAN, positionKey, insufficientMaterial };
+  module.exports = { initialState, fromFEN, allLegalMoves, legalMovesFrom, pseudoMoves, isAttacked, applyMove, inCheck, toSAN, positionKey, insufficientMaterial };
 }

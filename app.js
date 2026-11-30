@@ -16,7 +16,11 @@ let targets;       // 선택한 기물의 합법 수 목록
 let flipped;
 let result;        // 게임 종료 시 결과 문자열, 진행 중이면 null
 let squares = [];  // squares[r][c] = 칸 요소
-let config = { mode: 'pvp', level: 2, human: 'w' };
+let config = { mode: 'pvp', level: 2, human: 'w', tutor: true, hidden: false };
+let badSq = null, flashTimer = 0;
+let hintMove = null;
+const tutorEl = document.getElementById('tutor'), tutorOnEl = document.getElementById('tutor-on'), hiddenOnEl = document.getElementById('hidden-on');
+const showTutor = (html) => { if (config.tutor) tutorEl.innerHTML = html; };
 let thinking = false;
 const vsAI = () => config.mode === 'ai';
 const label = (c) => (vsAI() ? (c === config.human ? '당신' : '컴퓨터') : NAME[c]);
@@ -34,6 +38,11 @@ function newGame(cfg) {
   targets = [];
   flipped = vsAI() && config.human === 'b';
   result = null;
+  hintMove = null;
+  tutorOnEl.checked = config.tutor;
+  hiddenOnEl.checked = config.hidden;
+  tutorEl.classList.toggle('hidden', !config.tutor);
+  showTutor(Tutor.intro(config.hidden));
   buildBoard();
   render();
   maybeAI();
@@ -121,12 +130,14 @@ function renderHighlights() {
       const cls = ['sq', (r + c) % 2 === 0 ? 'light' : 'dark'];
       if (last && ((last.fr === r && last.fc === c) || (last.tr === r && last.tc === c))) cls.push('last');
       if (selected && selected.r === r && selected.c === c) cls.push('selected');
-      const t = targets.find((m) => m.tr === r && m.tc === c);
+      const t = !config.hidden && targets.find((m) => m.tr === r && m.tc === c);
+      if (badSq && badSq.r === r && badSq.c === c) cls.push('bad');
       if (t) {
         cls.push('target');
         if (s.board[r][c] || t.enPassant) cls.push('capture');
       }
       if (king && king.r === r && king.c === c) cls.push('check');
+      if (hintMove && ((hintMove.fr === r && hintMove.fc === c) || (hintMove.tr === r && hintMove.tc === c))) cls.push('hint');
       squares[r][c].className = cls.join(' ');
     }
 }
@@ -152,10 +163,13 @@ function renderStatus() {
   document.getElementById('mode').textContent = vsAI()
     ? `컴퓨터 대전 · ${LEVEL_NAME[config.level]} · 당신은 ${NAME[config.human]}`
     : '친구와 2인 대전';
+  if (config.hidden) document.getElementById('mode').textContent += ' · 룰 히든';
   document.getElementById('btn-undo').disabled = history.length < 2 || (vsAI() && history.length < 3 && config.human === 'b');
   document.getElementById('btn-draw').disabled = !!result || vsAI();
   document.getElementById('btn-resign').disabled = !!result;
   document.getElementById('auto-flip-label').classList.toggle('hidden', vsAI());
+  document.getElementById('btn-hint').classList.toggle('hidden', !config.tutor);
+  document.getElementById('btn-hint').disabled = !!result || thinking || aiTurn();
 }
 
 function renderMoves() {
@@ -212,15 +226,31 @@ function onSquareClick(r, c) {
     tryMove(r, c);
     return;
   }
-  if (p && p.color === cur().turn && !(selected && selected.r === r && selected.c === c)) select(r, c);
-  else deselect();
+  const same = selected && selected.r === r && selected.c === c;
+  if (p && p.color === cur().turn && !same) {
+    select(r, c);
+    if (config.tutor) showTutor(Tutor.piece(cur(), r, c, config.hidden));
+  } else if ((config.tutor || config.hidden) && selected && !same) {
+    if (config.hidden) flashBad(r, c);
+    if (config.tutor) showTutor(Tutor.illegal(cur(), selected.r, selected.c, r, c));
+  } else {
+    if (config.tutor && p) showTutor(Tutor.piece(cur(), r, c, config.hidden));
+    deselect();
+  }
   renderHighlights();
 }
 
 function tryMove(r, c) {
   if (result || thinking || aiTurn() || !selected) return;
   const options = targets.filter((m) => m.tr === r && m.tc === c);
-  if (!options.length) { deselect(); renderHighlights(); return; }
+  if (!options.length) {
+    if (!(selected.r === r && selected.c === c)) {
+      if (config.hidden) flashBad(r, c);
+      if (config.tutor) showTutor(Tutor.illegal(cur(), selected.r, selected.c, r, c));
+      if (config.tutor || config.hidden) { renderHighlights(); return; }
+    }
+    deselect(); renderHighlights(); return;
+  }
   if (options[0].promotion) askPromotion(options);
   else doMove(options[0]);
 }
@@ -250,7 +280,10 @@ function doMove(m) {
   const { state, captured } = applyMove(before, m);
   history.push({ state, san, move: m, captured, key: positionKey(state) });
   deselect();
+  hintMove = null;
   result = evaluate();
+  showTutor(Tutor.move(before, m, state, captured, label(before.turn),
+    { result, warnHanging: !vsAI() || before.turn === config.human }));
   if (!vsAI() && autoFlipEl.checked && !result) setFlip(state.turn === 'b');
   else render();
   maybeAI();
@@ -283,6 +316,8 @@ document.getElementById('btn-undo').addEventListener('click', () => {
   if (vsAI() && cur().turn !== config.human && history.length > 1) history.pop();
   deselect();
   result = null;
+  hintMove = null;
+  showTutor(Tutor.intro(config.hidden));
   if (!vsAI() && autoFlipEl.checked) setFlip(cur().turn === 'b');
   else render();
   maybeAI();
@@ -298,6 +333,41 @@ document.getElementById('btn-resign').addEventListener('click', () => {
     result = `${label(t)} 기권 · ${label(opp(t))} 승리`; deselect(); render();
   }
 });
+document.getElementById('btn-hint').addEventListener('click', () => {
+  if (!config.tutor || result || thinking || aiTurn()) return;
+  const s = cur();
+  tutorEl.innerHTML = '<div class="t-head"><span class="t-icon">💡</span>힌트를 찾는 중…</div>';
+  AIClient.request(aiPayload(history, 3)).then(({ id, move }) => {
+    if (!AIClient.isCurrent(id) || cur() !== s) return;
+    hintMove = matchMove(s, move);
+    showTutor(Tutor.hint(s, hintMove));
+    renderHighlights();
+  });
+});
+document.getElementById('btn-rules').addEventListener('click', () => Tutor.openRules());
+tutorOnEl.addEventListener('change', () => {
+  config.tutor = tutorOnEl.checked;
+  setup.save('tutor', config.tutor);
+  hintMove = null;
+  tutorEl.classList.toggle('hidden', !config.tutor);
+  showTutor(Tutor.intro(config.hidden));
+  render();
+});
+hiddenOnEl.addEventListener('change', () => {
+  config.hidden = hiddenOnEl.checked;
+  setup.save('hidden', config.hidden);
+  showTutor(selected ? Tutor.piece(cur(), selected.r, selected.c, config.hidden) : Tutor.intro(config.hidden));
+  render();
+});
+
+function flashBad(r, c) {
+  badSq = { r, c };
+  clearTimeout(flashTimer);
+  statusEl.textContent = '❌ 둘 수 없는 수예요. 다시 생각해 보세요.';
+  statusEl.classList.remove('bad'); void statusEl.offsetWidth; statusEl.classList.add('bad');
+  renderHighlights();
+  flashTimer = setTimeout(() => { badSq = null; statusEl.classList.remove('bad'); renderStatus(); renderHighlights(); }, 1400);
+}
 autoFlipEl.addEventListener('change', () => { if (!vsAI()) setFlip(autoFlipEl.checked && cur().turn === 'b'); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { promoEl.classList.add('hidden'); deselect(); renderHighlights(); }

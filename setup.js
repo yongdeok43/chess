@@ -8,7 +8,7 @@ const LEVEL_DESC = {
 
 function createSetup(onStart) {
   const el = document.getElementById('setup');
-  let cfg = { mode: 'ai', level: 2, color: 'w' };
+  let cfg = { mode: 'ai', level: 2, color: 'w', tutor: 'on', hidden: 'off' };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem('chess-setup') || '{}')); } catch (e) { /* 저장소 사용 불가 */ }
 
   const sync = () => {
@@ -28,11 +28,15 @@ function createSetup(onStart) {
     el.classList.add('hidden');
     try { localStorage.setItem('chess-setup', JSON.stringify(cfg)); } catch (e) { /* 무시 */ }
     const human = cfg.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : cfg.color;
-    onStart({ mode: cfg.mode, level: cfg.level, human });
+    onStart({ mode: cfg.mode, level: cfg.level, human, tutor: cfg.tutor === 'on', hidden: cfg.hidden === 'on' });
   });
   el.querySelector('#setup-cancel').addEventListener('click', () => el.classList.add('hidden'));
   sync();
   return {
+    save(key, on) {
+      cfg[key] = on ? 'on' : 'off';
+      try { localStorage.setItem('chess-setup', JSON.stringify(cfg)); } catch (e) { /* 무시 */ }
+    },
     open(canCancel) {
       el.querySelector('#setup-cancel').classList.toggle('hidden', !canCancel);
       sync();

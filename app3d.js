@@ -230,7 +230,11 @@ function makePiece(p) {
 // ---------- 게임 상태 ----------
 let history, selected, targets, result, meshAt, allMeshes = [], graveCount;
 let busy = false;            // 애니메이션 중에는 입력을 막음
-let config = { mode: 'pvp', level: 2, human: 'w' };
+let config = { mode: 'pvp', level: 2, human: 'w', tutor: true, hidden: false };
+let badSq = null, flashTimer = 0;  // 룰 히든: 틀린 칸 깜빡임
+let hintMove = null;          // 힌트로 추천한 수
+const tutorEl = $('tutor'), tutorOnEl = $('tutor-on'), hiddenOnEl = $('hidden-on');
+const showTutor = (html) => { if (config.tutor) tutorEl.innerHTML = html; };
 let thinking = false;        // 컴퓨터가 수를 계산하는 중
 const vsAI = () => config.mode === 'ai';
 const label = (c) => (vsAI() ? (c === config.human ? '당신' : '컴퓨터') : NAME[c]);
@@ -277,7 +281,11 @@ function newGame(cfg) {
   busy = false;
   const s = initialState();
   history = [{ state: s, key: positionKey(s) }];
-  selected = null; targets = []; result = null;
+  selected = null; targets = []; result = null; hintMove = null;
+  tutorOnEl.checked = config.tutor;
+  hiddenOnEl.checked = config.hidden;
+  tutorEl.classList.toggle('hidden', !config.tutor);
+  showTutor(Tutor.intro(config.hidden));
   rebuild();
   if (vsAI()) turnCamera(config.human);
   else if (autoCamEl.checked) turnCamera('w');
@@ -314,10 +322,13 @@ function refresh() {
   $('mode').textContent = vsAI()
     ? `컴퓨터 대전 · ${LEVEL_NAME[config.level]} · 당신은 ${NAME[config.human]}`
     : '친구와 2인 대전';
+  if (config.hidden) $('mode').textContent += ' · 룰 히든';
   $('btn-undo').disabled = history.length < 2 || (vsAI() && history.length < 3 && config.human === 'b');
   $('btn-resign').disabled = !!result;
   $('btn-draw').disabled = !!result || vsAI();
   $('auto-cam-label').classList.toggle('hidden', vsAI());
+  $('btn-hint').classList.toggle('hidden', !config.tutor);
+  $('btn-hint').disabled = !!result || thinking || busy || aiTurn();
 
   movesEl.innerHTML = '';
   const sans = history.slice(1).map((h) => h.san);
@@ -366,10 +377,12 @@ function renderMarks() {
     for (let c = 0; c < 8; c++) {
       let col = 0, op = 0;
       if (last && ((last.fr === r && last.fc === c) || (last.tr === r && last.tc === c))) { col = 0xf5e663; op = 0.35; }
+      if (hintMove && ((hintMove.fr === r && hintMove.fc === c) || (hintMove.tr === r && hintMove.tc === c))) { col = 0x3ddc84; op = 0.55; }
       if (selected && selected.r === r && selected.c === c) { col = 0x7fd3ff; op = 0.5; }
       if (king && king.r === r && king.c === c) { col = 0xff2d2d; op = 0.6; }
+      if (badSq && badSq.r === r && badSq.c === c) { col = 0xff3b2b; op = 0.6; }
       setMark(overlays[r][c], col, op);
-      const t = targets.find((m) => m.tr === r && m.tc === c);
+      const t = !config.hidden && targets.find((m) => m.tr === r && m.tc === c);
       const isCap = t && (s.board[r][c] || t.enPassant);
       setMark(dots[r][c], 0x1a6b2a, t && !isCap ? 0.75 : 0);
       setMark(rings[r][c], 0xd23b2a, isCap ? 0.85 : 0);
@@ -418,7 +431,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   if (e.buttons || busy || result || thinking || aiTurn()) { renderer.domElement.style.cursor = ''; return; }
   const sq = pickSquare(e);
   const p = sq && cur().board[sq.r][sq.c];
-  const ok = sq && ((p && p.color === cur().turn) || targets.some((m) => m.tr === sq.r && m.tc === sq.c));
+  const ok = sq && ((p && p.color === cur().turn) || (config.hidden ? !!selected : targets.some((m) => m.tr === sq.r && m.tc === sq.c)));
   renderer.domElement.style.cursor = ok ? 'pointer' : '';
 });
 
@@ -431,10 +444,17 @@ function onSquare(r, c) {
     return;
   }
   const p = s.board[r][c];
-  if (p && p.color === s.turn && !(selected && selected.r === r && selected.c === c)) {
+  const same = selected && selected.r === r && selected.c === c;
+  if (p && p.color === s.turn && !same) {
     selected = { r, c };
     targets = legalMovesFrom(s, r, c);
+    if (config.tutor) showTutor(Tutor.piece(s, r, c, config.hidden));
+  } else if ((config.tutor || config.hidden) && selected && !same) {
+    // 도우미나 룰 히든 모드: 선택은 유지하고 틀린 수임을 알려 줌
+    if (config.hidden) flashBad(r, c);
+    if (config.tutor) showTutor(Tutor.illegal(s, selected.r, selected.c, r, c));
   } else {
+    if (config.tutor && p) showTutor(Tutor.piece(s, r, c, config.hidden));
     selected = null; targets = [];
   }
   renderMarks();
@@ -467,7 +487,7 @@ function doMove(m) {
   const san = toSAN(before, m, allLegalMoves(before));
   const { state, captured } = applyMove(before, m);
   history.push({ state, san, move: m, captured, key: positionKey(state) });
-  selected = null; targets = [];
+  selected = null; targets = []; hintMove = null;
   busy = true;
 
   const mover = meshAt[m.fr][m.fc];
@@ -490,6 +510,8 @@ function doMove(m) {
     }
     busy = false;
     result = evaluate();
+    showTutor(Tutor.move(before, m, state, captured, label(before.turn),
+      { result, warnHanging: !vsAI() || before.turn === config.human }));
     if (!vsAI() && autoCamEl.checked && !result) turnCamera(state.turn);
     refresh();
     maybeAI();
@@ -594,7 +616,8 @@ $('btn-undo').addEventListener('click', () => {
   history.pop();
   // 컴퓨터 대전에서는 내 차례가 될 때까지 되돌림
   if (vsAI() && cur().turn !== config.human && history.length > 1) history.pop();
-  selected = null; targets = []; result = null;
+  selected = null; targets = []; result = null; hintMove = null;
+  showTutor(Tutor.intro(config.hidden));
   rebuild();
   if (!vsAI() && autoCamEl.checked) turnCamera(cur().turn);
   refresh();
@@ -612,6 +635,40 @@ $('btn-resign').addEventListener('click', () => {
     result = `${label(t)} 기권 · ${label(opp(t))} 승리`; selected = null; targets = []; refresh();
   }
 });
+$('btn-hint').addEventListener('click', () => {
+  if (!config.tutor || result || thinking || busy || aiTurn()) return;
+  const s = cur();
+  tutorEl.innerHTML = '<div class="t-head"><span class="t-icon">💡</span>힌트를 찾는 중…</div>';
+  AIClient.request(aiPayload(history, 3)).then(({ id, move }) => {
+    if (!AIClient.isCurrent(id) || cur() !== s) return;
+    hintMove = matchMove(s, move);
+    showTutor(Tutor.hint(s, hintMove));
+    renderMarks();
+  });
+});
+$('btn-rules').addEventListener('click', () => Tutor.openRules());
+tutorOnEl.addEventListener('change', () => {
+  config.tutor = tutorOnEl.checked;
+  setup.save('tutor', config.tutor);
+  hintMove = null;
+  tutorEl.classList.toggle('hidden', !config.tutor);
+  showTutor(Tutor.intro(config.hidden));
+  refresh();
+});
+hiddenOnEl.addEventListener('change', () => {
+  config.hidden = hiddenOnEl.checked;
+  setup.save('hidden', config.hidden);
+  showTutor(selected ? Tutor.piece(cur(), selected.r, selected.c, config.hidden) : Tutor.intro(config.hidden));
+  refresh();
+});
+
+function flashBad(r, c) {
+  badSq = { r, c };
+  clearTimeout(flashTimer);
+  statusEl.textContent = '❌ 둘 수 없는 수예요. 다시 생각해 보세요.';
+  statusEl.classList.remove('bad'); void statusEl.offsetWidth; statusEl.classList.add('bad');
+  flashTimer = setTimeout(() => { badSq = null; statusEl.classList.remove('bad'); refresh(); }, 1400);
+}
 autoCamEl.addEventListener('change', () => { if (autoCamEl.checked && !vsAI()) turnCamera(cur().turn); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { promoEl.classList.add('hidden'); selected = null; targets = []; renderMarks(); }
