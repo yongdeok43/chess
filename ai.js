@@ -513,16 +513,21 @@ function chessAI(workerSelf) {
     return { fr: from >> 4, fc: from & 7, tr: to >> 4, tc: to & 7, promotion: promo ? TYPE_CHAR[promo] : undefined };
   };
 
+  // 1 입문 ~ 8 마스터. 낮은 단계는 얕게 읽고 무작위 오차와 실수를 섞는다.
   const LEVELS = {
-    1: { depth: 1, qs: false, noise: 150, blunder: 0.2 },
-    2: { depth: 2, qs: true, noise: 50, blunder: 0.05 },
-    3: { time: 1200, depth: 5, book: true },
-    4: { time: 3000, depth: 64, book: true },
+    1: { depth: 1, qs: false, noise: 300, blunder: 0.4 },
+    2: { depth: 1, qs: false, noise: 150, blunder: 0.2 },
+    3: { depth: 1, qs: true, noise: 80, blunder: 0.1 },
+    4: { depth: 2, qs: true, noise: 50, blunder: 0.05 },
+    5: { depth: 3, qs: true, noise: 20, blunder: 0.02 },
+    6: { time: 700, depth: 4, book: true },
+    7: { time: 1500, depth: 6, book: true },
+    8: { time: 3000, depth: 64, book: true },
   };
 
   // state: engine.js 상태, past: 이전 국면 상태 배열, uci: 지금까지 둔 수 목록
   function choose(state, past, uci, level) {
-    const cfg = LEVELS[level] || LEVELS[2];
+    const cfg = LEVELS[level] || LEVELS[4];
     repTop = 0;
     for (const st of past) { setup(st); repLo[repTop] = hashLo; repHi[repTop] = hashHi; repTop++; }
     setup(state);

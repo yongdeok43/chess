@@ -78,3 +78,5 @@ html, body { touch-action: none; -webkit-user-select: none; user-select: none; -
 .status.bad { color: #ff6b5b; }
 @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .status.bad { animation: shake .25s 2; }
+.seg.level-seg { display: grid; grid-template-columns: repeat(4, 1fr); }
+.seg.level-seg button { min-width: 0; }

@@ -1,5 +1,5 @@
 // 오프라인 실행용 서비스 워커. 파일을 기기에 저장해 두고, 온라인이면 뒤에서 새 버전으로 갱신한다.
-const CACHE = 'chess-v3';
+const CACHE = 'chess-v4';
 const FILES = [
   './', 'index.html', '2d.html', 'style.css', 'style3d.css',
   'engine.js', 'ai.js', 'ai-client.js', 'setup.js', 'tutor.js', 'app.js', 'app3d.js',

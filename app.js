@@ -337,7 +337,7 @@ document.getElementById('btn-hint').addEventListener('click', () => {
   if (!config.tutor || result || thinking || aiTurn()) return;
   const s = cur();
   tutorEl.innerHTML = '<div class="t-head"><span class="t-icon">💡</span>힌트를 찾는 중…</div>';
-  AIClient.request(aiPayload(history, 3)).then(({ id, move }) => {
+  AIClient.request(aiPayload(history, HINT_LEVEL)).then(({ id, move }) => {
     if (!AIClient.isCurrent(id) || cur() !== s) return;
     hintMove = matchMove(s, move);
     showTutor(Tutor.hint(s, hintMove));

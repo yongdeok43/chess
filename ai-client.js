@@ -32,7 +32,8 @@ const AIClient = (() => {
   };
 })();
 
-const LEVEL_NAME = { 1: '초급', 2: '중급', 3: '고급', 4: '마스터' };
+const LEVEL_NAME = { 1: '입문', 2: '초급', 3: '초중급', 4: '중급', 5: '중상급', 6: '고급', 7: '전문가', 8: '마스터' };
+const HINT_LEVEL = 6;
 const uciOf = (m) => 'abcdefgh'[m.fc] + (8 - m.fr) + 'abcdefgh'[m.tc] + (8 - m.tr) + (m.promotion || '');
 
 // 컴퓨터가 고른 수를 engine.js의 합법 수로 바꾼다
