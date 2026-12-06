@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#1d2a44">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="체스">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/favicon-32.png">
+  <title>체스 배우기 100단계</title>
+  <link rel="stylesheet" href="learn.css">
+</head>
+<body>
+  <!-- 단계 고르기 -->
+  <section class="screen" id="map">
+    <header class="top">
+      <h1>🎓 체스 배우기 <small>100단계</small></h1>
+      <div class="total" id="total"></div>
+      <a class="back" href="index.html">게임으로</a>
+    </header>
+    <div class="chapters" id="chapters"></div>
+    <p class="foot"><button id="reset-progress" class="link">기록 지우기</button></p>
+  </section>
+
+  <!-- 단계 풀기 -->
+  <section class="screen hidden" id="lesson">
+    <div class="board-wrap">
+      <div class="board" id="board"></div>
+    </div>
+    <aside class="card">
+      <div class="crumb"><button id="to-map" class="link">← 단계 목록</button><span id="stage-no"></span></div>
+      <h2 id="goal"></h2>
+      <p class="tip" id="tip"></p>
+      <div class="msg" id="msg"></div>
+      <div class="counter" id="counter"></div>
+      <div class="btns">
+        <button id="btn-retry">🔄 다시 하기</button>
+        <button id="btn-hint">💡 힌트</button>
+        <button id="btn-intro">📖 설명 보기</button>
+      </div>
+    </aside>
+  </section>
+
+  <!-- 장 소개 -->
+  <div class="modal hidden" id="intro">
+    <div class="modal-box">
+      <div class="big-icon" id="intro-icon"></div>
+      <h2 id="intro-title"></h2>
+      <p id="intro-text"></p>
+      <button class="primary" id="intro-go">시작!</button>
+    </div>
+  </div>
+
+  <!-- 성공 -->
+  <div class="modal hidden" id="win">
+    <div class="modal-box">
+      <div class="stars-big" id="win-stars"></div>
+      <h2 id="win-title"></h2>
+      <p id="win-text"></p>
+      <div class="row"><button id="win-retry">다시 하기</button><button class="primary" id="win-next">다음 단계 →</button></div>
+    </div>
+  </div>
+
+  <!-- 승진 -->
+  <div class="modal hidden" id="promo">
+    <div class="modal-box">
+      <h2>무엇으로 변신할까요?</h2>
+      <div class="promo" id="promo-choices"></div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="tutor.js"></script>
+  <script src="lessons.js"></script>
+  <script src="learn-core.js"></script>
+  <script src="learn.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+  </script>
+</body>
+</html>

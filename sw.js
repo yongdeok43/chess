@@ -1,8 +1,8 @@
 // 오프라인 실행용 서비스 워커. 파일을 기기에 저장해 두고, 온라인이면 뒤에서 새 버전으로 갱신한다.
-const CACHE = 'chess-v4';
+const CACHE = 'chess-v5';
 const FILES = [
-  './', 'index.html', '2d.html', 'style.css', 'style3d.css',
-  'engine.js', 'ai.js', 'ai-client.js', 'setup.js', 'tutor.js', 'app.js', 'app3d.js',
+  './', 'index.html', '2d.html', 'learn.html', 'style.css', 'style3d.css', 'learn.css',
+  'engine.js', 'ai.js', 'ai-client.js', 'setup.js', 'tutor.js', 'app.js', 'app3d.js', 'lessons.js', 'learn-core.js', 'learn.js',
   'lib/three.min.js', 'lib/OrbitControls.js', 'lib/RoomEnvironment.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
 ];

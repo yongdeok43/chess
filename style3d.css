@@ -80,3 +80,6 @@ html, body { touch-action: none; -webkit-user-select: none; user-select: none; -
 .status.bad { animation: shake .25s 2; }
 .seg.level-seg { display: grid; grid-template-columns: repeat(4, 1fr); }
 .seg.level-seg button { min-width: 0; }
+
+.learn-link { display: block; text-align: center; padding: 10px; border-radius: 8px; background: #2f5f9e; color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; }
+.learn-link:hover { background: #3a72bb; }
